@@ -168,3 +168,9 @@ After changing the code, reinstall or upgrade the plugin in Paperclip and reload
 ## License
 
 [MIT](LICENSE)
+
+## After changing the plugin's files
+
+Switch the plugin off and on once (**Settings → System plugins**), or restart Paperclip. Paperclip also restarts the plugin by itself when a file changes, but then stops sending it events, and a task cut off by a limit would stay blocked.
+
+A version that asks for new permissions is refused as an upgrade: uninstall the plugin (keep its data) and install it again from the same folder. Pools stay as they are.
