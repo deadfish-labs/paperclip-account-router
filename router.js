@@ -13,10 +13,14 @@
  *   reports as out of quota, is skipped, and is used again after its reset.
  *   Accounts with no usage data are treated as available.
  *
+ * In both modes, an account that just failed with a usage limit is skipped until its reset (see restart.js), unless
+ * Paperclip has a usage reading for it: the reading then decides. Claude accounts connected with a setup token have none.
+ *
  * @param {import("@paperclipai/plugin-sdk").AiConnectionRouterRequest} request
+ * @param {(member: { binding: object }) => number | undefined} [fullUntil] Learned reset time of an account, in ms.
  * @returns {import("@paperclipai/plugin-sdk").AiConnectionRouterResult}
  */
-export function routeAccount(request) {
+export function routeAccount(request, fullUntil = () => undefined) {
   const { pool, memberOrder, lastMemberId, pinnedMemberId } = request;
   const candidates = new Map(request.candidates.map((candidate) => [candidate.member.id, candidate]));
   const nextIndex = pool.mode === "usage_aware" ? 0 : memberOrder.indexOf(lastMemberId) + 1;
@@ -41,7 +45,13 @@ export function routeAccount(request) {
     // It blocks the account, but only the full windows say when the account is usable again.
     const blockingLimits = fullLimits.length ? fullLimits : limits.filter((limit) => limit.allowed === false);
 
-    if (!blockingLimits.length) return { kind: "selected", memberId: id, skipped };
+    if (!blockingLimits.length) {
+      const until = pool.mode === "usage_aware" && candidate.usage?.status === "ok" ? undefined : fullUntil(candidate.member);
+      if (!(until > now)) return { kind: "selected", memberId: id, skipped };
+      skipped[id] = "A run on this account just stopped at its usage limit.";
+      retryTimes.push(until);
+      continue;
+    }
 
     skipped[id] = "Account usage reached the pool threshold or the provider limit.";
     const resets = blockingLimits.map((limit) => Date.parse(limit.resetsAt ?? ""));

@@ -10,6 +10,7 @@ Create a **Paperclip Account Pool**, add the AI accounts you have connected to P
 
 - **Round robin:** each new task uses the next account in pool order.
 - **Usage aware:** the first account in pool order that has room. Accounts at or above the pool's usage threshold, or that the provider reports as out of quota, are skipped until their reset. When every account is full, the task waits until the earliest reset. Set the threshold to 100 to use each account up to its limit.
+- **A limit in the middle of a task:** the plugin asks Paperclip to continue the task, which otherwise stays blocked until somebody presses **Retry**. To let it go on with the next account instead of waiting for its own, install the [host patch](host-patch/README.md).
 - **Task pinning:** a task keeps the account it started with. Paperclip handles the pinning; the router respects it.
 
 ## Supported providers
@@ -167,3 +168,9 @@ After changing the code, reinstall or upgrade the plugin in Paperclip and reload
 ## License
 
 [MIT](LICENSE)
+
+## After changing the plugin's files
+
+Switch the plugin off and on once (**Settings → System plugins**), or restart Paperclip. Paperclip also restarts the plugin by itself when a file changes, but then stops sending it events, and a task cut off by a limit would stay blocked.
+
+A version that asks for new permissions is refused as an upgrade: uninstall the plugin (keep its data) and install it again from the same folder. Pools stay as they are.
