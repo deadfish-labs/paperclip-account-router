@@ -44,11 +44,27 @@ test("keeps a pinned member", () => {
 });
 
 test("usage_aware skips accounts over the threshold", () => {
-  const usage = { b: { status: "ok", limits: [{ scope: null, usedPercent: 95, resetsAt: "2026-01-01T05:00:00.000Z" }] } };
-  const result = routeAccount(request({ members: mixed, mode: "usage_aware", lastMemberId: "a", usage }));
+  const over = { status: "ok", limits: [{ scope: null, usedPercent: 95, resetsAt: "2026-01-01T05:00:00.000Z" }] };
+  const result = routeAccount(request({ members: mixed, mode: "usage_aware", lastMemberId: "a", usage: { a: over, b: over } }));
   assert.equal(result.kind, "selected");
   assert.equal(result.memberId, "c");
   assert.ok(result.skipped.b);
+});
+
+test("usage_aware stays on the first account while it has room", () => {
+  for (const lastMemberId of [null, "a", "b", "d"]) {
+    assert.equal(routeAccount(request({ members: mixed, mode: "usage_aware", lastMemberId })).memberId, "a");
+  }
+});
+
+test("usage_aware goes 1, 2, 3 as accounts fill up and back to 1 after its reset", () => {
+  const full = { status: "ok", limits: [{ scope: null, usedPercent: 100, resetsAt: "2026-01-01T05:00:00.000Z" }] };
+  const room = { status: "ok", limits: [{ scope: null, usedPercent: 10, resetsAt: "2026-01-01T05:00:00.000Z" }] };
+  const pick = (usage, lastMemberId) => routeAccount(request({ members: mixed, mode: "usage_aware", lastMemberId, usage })).memberId;
+  assert.equal(pick({ a: room, b: room, c: room }, null), "a");
+  assert.equal(pick({ a: full, b: room, c: room }, "a"), "b");
+  assert.equal(pick({ a: full, b: full, c: room }, "b"), "c");
+  assert.equal(pick({ a: room, b: full, c: room }, "c"), "a");
 });
 
 test("usage_aware treats accounts without usage data as available", () => {
