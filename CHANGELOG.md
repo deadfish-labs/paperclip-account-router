@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.1 (deadfish-labs fork)
+
+- **Usage aware:** a waiting task is retried when the full window resets. OpenAI marks every window as not allowed when one is full, so a task that hit the 5-hour limit waited for the weekly reset.
+
 ## 0.5.0 (deadfish-labs fork)
 
 - **Usage aware** now always uses the first account in pool order that has room, and returns to it after its reset, instead of rotating. **Round robin** is unchanged.

@@ -32,12 +32,14 @@ export function routeAccount(request) {
     const candidate = candidates.get(id);
     if (!candidate) continue;
 
-    const blockingLimits = pool.mode === "usage_aware" && candidate.usage?.status === "ok"
-      ? (Array.isArray(candidate.usage.limits) ? candidate.usage.limits : []).filter((limit) =>
-          limit.scope === null &&
-          (limit.allowed === false || limit.limitReached === true ||
-            (typeof limit.usedPercent === "number" && limit.usedPercent >= pool.thresholdPercent)))
+    const limits = pool.mode === "usage_aware" && candidate.usage?.status === "ok" && Array.isArray(candidate.usage.limits)
+      ? candidate.usage.limits.filter((limit) => limit.scope === null)
       : [];
+    const fullLimits = limits.filter((limit) => limit.limitReached === true ||
+      (typeof limit.usedPercent === "number" && limit.usedPercent >= pool.thresholdPercent));
+    // OpenAI reports `allowed: false` for the whole account, so it appears on every window, also on one with room.
+    // It blocks the account, but only the full windows say when the account is usable again.
+    const blockingLimits = fullLimits.length ? fullLimits : limits.filter((limit) => limit.allowed === false);
 
     if (!blockingLimits.length) return { kind: "selected", memberId: id, skipped };
 
