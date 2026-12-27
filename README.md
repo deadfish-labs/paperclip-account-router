@@ -1,20 +1,16 @@
 # Paperclip Account Router
 
-A [Paperclip](https://paperclip.ing) plugin that rotates new tasks across a pool of AI accounts.
+A [Paperclip](https://paperclip.ing) plugin that starts each new task on the first AI account in a pool that has room.
 
-Create a **Paperclip Account Pool**, add the AI accounts you have connected to Paperclip, put them in the order you want, and point your agents at the pool. Each new task gets the next account in the pool. In usage-aware mode, the router skips accounts that are close to their usage limit.
+Fork of [kennyluu123/paperclip-account-router](https://github.com/kennyluu123/paperclip-account-router) (MIT). Differences: **usage aware** follows the pool order instead of rotating, and the page button is gone.
 
-It also adds a **Check account details** button to the connection pool pages (adding a new pool and editing an existing one), so you can tell apart accounts that have the same display name, such as two `ChatGPT subscription · Personal` entries.
+Create a **Paperclip Account Pool**, add the AI accounts you have connected to Paperclip, put them in the order you want, and point your agents at the pool. In usage-aware mode each new task gets the first account that has room. In round-robin mode it gets the next account in the pool.
 
 ## Features
 
 - **Round robin:** each new task uses the next account in pool order.
-- **Usage aware:** same rotation, but skips accounts at or above the pool's usage threshold, or that the provider reports as out of quota. When every account is over its limit, the task waits until the earliest reset.
+- **Usage aware:** the first account in pool order that has room. Accounts at or above the pool's usage threshold, or that the provider reports as out of quota, are skipped until their reset. When every account is full, the task waits until the earliest reset. Set the threshold to 100 to use each account up to its limit.
 - **Task pinning:** a task keeps the account it started with. Paperclip handles the pinning; the router respects it.
-- **Check account details:** a table showing the account email or label, provider, type, owner and pool membership of each connection.
-  - Before you select anything, it lists every account in the same order as the picker on the page.
-  - After you select accounts, it lists only those accounts, in pool order, including after you reorder them on the Order step.
-  - API keys are never shown.
 
 ## Supported providers
 
@@ -41,7 +37,7 @@ Google and GitHub Copilot accounts are listed in the pool picker, but Paperclip 
 ### 1. Download the plugin
 
 ```sh
-git clone https://github.com/OWNER/paperclip-account-router.git
+git clone https://github.com/deadfish-labs/paperclip-account-router.git
 cd paperclip-account-router
 npm install
 ```
@@ -94,7 +90,7 @@ The response should include `enableAiConnectionRouters: true`. Reload the page a
 
 ### 4. Reload the browser
 
-After installing or upgrading the plugin, reload any open Paperclip tabs (Ctrl+Shift+R). A tab that was already open keeps running the previous plugin UI until it is reloaded. The **Check account details** dialog shows the UI version next to its title, so you can confirm which version the browser loaded.
+After installing or upgrading the plugin, reload any open Paperclip tabs (Ctrl+Shift+R).
 
 ## Using the plugin
 
@@ -116,14 +112,14 @@ A pool can only use AI accounts that are already connected to Paperclip.
 
 While you edit a pool, the **+ Add connections** picker also has a **Connect a new account** link that opens **Plugins** in a new tab.
 
-Accounts on the same plan often get the same display name, such as two `ChatGPT subscription · Personal` entries. Use [Check account details](#check-account-details) to tell them apart.
+Accounts on the same plan often get the same display name, such as two `ChatGPT subscription · Personal` entries. Give each connection its own name when you connect it.
 
 ### Create a pool
 
 1. On the **Paperclip Account Pool** page, click **Add a connection pool**.
-2. Select the accounts to include. Click **Check account details** in the top bar if you need to see which account is which.
+2. Select the accounts to include.
 3. Click **Continue**. On the **Order** step, use the up and down arrows to put the accounts in the order you want them used.
-4. Optional: turn on **Skip connections near their usage limit** (usage-aware mode) and set the **Skip at** percentage. Leave it off for plain round robin.
+4. Optional: turn on **Skip connections near their usage limit** (usage-aware mode) and set the **Skip at** percentage: new tasks then use the first account that has room. 100 uses each account up to its limit. Leave it off for plain round robin.
 5. Click **Create pool**.
 6. In each agent's settings, choose the pool as its AI connection.
 
@@ -134,26 +130,12 @@ Accounts on the same plan often get the same display name, such as two `ChatGPT 
 3. To change the order, use the up and down arrows in the list.
 4. Click **Save changes**. Added accounts and a new order are not saved until you do.
 
-The **← Plugins** link at the top of this page takes you back to the **Paperclip Account Pool** page. See [Known limitations](#known-limitations).
-
-### Check account details
-
-The **Check account details** button sits in the top bar of both pool pages: **Add a connection pool** and the edit page of an existing pool. It opens a table with the account email or label, provider, type, owner and pool membership of each account. API keys are never shown.
-
-The table follows what is on screen:
-
-- **New pool, nothing selected yet:** every account, in the same order as the picker. If you have typed in the search box, only the rows currently shown.
-- **New pool, accounts selected:** only the selected accounts, in pool order, including after you reorder them on the **Order** step.
-- **Editing a pool:** the accounts in the pool, in the order currently shown, including accounts you just added with **+ Add connections** and changes you have not saved yet.
-
-Click the button again after you change the selection or the order to refresh the table.
-
 ## Installing with an AI assistant
 
 > **Note:** You can ask an AI coding agent with terminal access to do the setup for you. It needs to run commands as a Paperclip instance admin. Example prompt:
 >
 > ```text
-> Install the Paperclip plugin from https://github.com/OWNER/paperclip-account-router on this machine:
+> Install the Paperclip plugin from https://github.com/deadfish-labs/paperclip-account-router on this machine:
 > 1. Clone it to a permanent folder and run `npm install` there.
 > 2. Install it as a local plugin with `npx paperclipai plugin install <absolute path> --local`,
 >    then confirm with `npx paperclipai plugin list` that "Paperclip Account Router" is ready.
@@ -166,25 +148,6 @@ Click the button again after you change the selection or the order to refresh th
 >
 > Review the commands it runs. Installing a plugin and changing instance settings require instance admin rights.
 
-## How "Check account details" works
-
-Paperclip does not give plugins a slot or an API on the connection pool pages. To show the accounts in the same order as the page, the button reads the page that is already on screen: the picker rows, the Order list and the draft pool. It only reads and never changes the page. The account details come from the normal Paperclip AI connections API, using your own browser session.
-
-Because this depends on how Paperclip builds that page, a future Paperclip release may change it. If that happens, the button may stop appearing or fall back to listing all accounts. Please open an issue if you see either.
-
-## Known limitations
-
-### The "← Plugins" link on the edit-pool page
-
-When you open an existing pool (the settings button), Paperclip shows a **← Plugins** back link. Paperclip hard-codes that link to the Plugins list, while ordinary connections go back to their own plugin page. Plugins have no supported way to change it.
-
-As a workaround, this plugin catches clicks on that link, only on pools that belong to this plugin, and opens the **Paperclip Account Pool** page instead. Please note:
-
-- It is a workaround that depends on how Paperclip currently builds that page. A Paperclip update may break it. If it does, the link just goes back to the Plugins list again; nothing else is affected.
-- The link still says "Plugins", and hovering over it still shows the Plugins list address. Only the click is redirected. Ctrl/Cmd-click opens the pool page in a new tab; middle-click is not redirected.
-- The workaround runs only while the plugin's toolbar button is loaded, so it needs the plugin to be installed and enabled.
-- The proper fix belongs in Paperclip itself: the edit-pool page should link back to the pool type's own page, like other connections do.
-
 ## Development
 
 ```sh
@@ -194,10 +157,9 @@ npm test
 
 | File | Purpose |
 | --- | --- |
-| `manifest.js` | Plugin manifest: ID, capabilities, router name and UI slot. |
+| `manifest.js` | Plugin manifest: ID, capabilities and router name. |
 | `worker.js` | Plugin worker; forwards routing requests to the router. |
 | `router.js` | Routing logic (round robin and usage aware). |
-| `ui/index.js` | The **Check account details** button and dialog. Plain ESM, no build step. |
 | `test/` | Router tests (`node --test`). |
 
 After changing the code, reinstall or upgrade the plugin in Paperclip and reload the browser tab.

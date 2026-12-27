@@ -1,7 +1,7 @@
 {
   "name": "paperclip-account-router",
-  "version": "0.4.3",
-  "description": "Paperclip plugin that rotates new tasks across a pool of AI accounts (Codex, Claude, Grok, OpenRouter).",
+  "version": "0.5.0",
+  "description": "Paperclip plugin that starts each new task on the first AI account in a pool that has room (Codex, Claude, Grok, OpenRouter).",
   "private": true,
   "license": "MIT",
   "type": "module",
@@ -15,7 +15,6 @@
     "manifest.js",
     "worker.js",
     "router.js",
-    "ui/",
     "README.md",
     "LICENSE"
   ],

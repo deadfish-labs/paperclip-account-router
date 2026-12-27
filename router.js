@@ -8,8 +8,9 @@
  * (OpenCode), with a subscription or an API key.
  *
  * - round_robin: rotate through the pool order, starting after the last pick.
- * - usage_aware: same rotation, but skip accounts whose reported usage is at or
- *   above the pool threshold, or that the provider reports as out of quota.
+ * - usage_aware: always the first account in pool order that has room. An account
+ *   whose reported usage is at or above the pool threshold, or that the provider
+ *   reports as out of quota, is skipped, and is used again after its reset.
  *   Accounts with no usage data are treated as available.
  *
  * @param {import("@paperclipai/plugin-sdk").AiConnectionRouterRequest} request
@@ -18,7 +19,7 @@
 export function routeAccount(request) {
   const { pool, memberOrder, lastMemberId, pinnedMemberId } = request;
   const candidates = new Map(request.candidates.map((candidate) => [candidate.member.id, candidate]));
-  const nextIndex = memberOrder.indexOf(lastMemberId) + 1;
+  const nextIndex = pool.mode === "usage_aware" ? 0 : memberOrder.indexOf(lastMemberId) + 1;
   const orderedIds = pinnedMemberId
     ? [pinnedMemberId]
     : [...memberOrder.slice(nextIndex), ...memberOrder.slice(0, nextIndex)];

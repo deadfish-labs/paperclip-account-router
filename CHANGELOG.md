@@ -1,6 +1,9 @@
 # Changelog
 
-## Unreleased
+## 0.5.0 (deadfish-labs fork)
+
+- **Usage aware** now always uses the first account in pool order that has room, and returns to it after its reset, instead of rotating. **Round robin** is unchanged.
+- Removed the **Check account details** button and the back-link workaround: both read Paperclip's internal page state.
 
 - Router: no longer throws when an account reports status ok without limits, or when a timestamp is invalid; those cases are handled safely. Added tests for multiple limits, mixed resets, missing limits, bad timestamps and no candidates.
 
