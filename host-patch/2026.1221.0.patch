@@ -165,3 +165,26 @@
                      await appendRunEvent(run, { eventType: "lifecycle", stream: "system", level: "info", message: "Using task-pinned pool account", payload: { poolId: selection.poolId, memberId: selection.memberId, provider: aiBinding.provider, model: config.model, notes: selection.notes } });
                  }
                  catch (error) {
+--- a/services/github-operation-credentials.js
++++ b/services/github-operation-credentials.js
+@@ -437,6 +437,20 @@
+     if (!context || context.companyId !== run.companyId || context.status !== "accepted") {
+         throw forbidden("GitHub completion requires the run's accepted identity");
+     }
++    // Local patch: a GitHub connection made with a personal access token has no
++    // OAuth identity, so the managed lookup below always fails for it. Use the
++    // token of the run's own authorized connection (issues 13748, 17302).
++    if (await allowsGitHubCredentialExport(db, run)) {
++        const pat = await resolveAuthorizedGitHubPat(db, run, context);
++        if (pat?.status === "available") {
++            return {
++                status: "available",
++                env: buildGitAuthInvocation({ token: pat.token, source: "managed_connection", secretName: null }).env,
++            };
++        }
++        if (pat)
++            return { status: "unavailable", reason: pat.reason, env: {} };
++    }
+     return resolveCapturedGitHubCredentials(db, run, context);
+ }
+ async function resolveCapturedGitHubCredentials(db, run, context, options) {
