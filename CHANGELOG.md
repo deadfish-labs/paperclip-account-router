@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.0 (deadfish-labs fork)
+
+- A task that an account's usage limit cut off goes on by itself: 75 seconds after the failed run the plugin asks Paperclip to continue it (at most 4 times an hour per task). Before, it stayed blocked until somebody pressed **Retry**. New permissions: `events.subscribe`, `agents.read`, `issues.read`, `issues.wakeup`.
+- An account whose usage Paperclip cannot read (Claude with a setup token) is skipped after a run stopped at its limit, until the reset the message names, else for 30 minutes.
+- `host-patch/`: a small change to Paperclip itself, so that a started task can move to the next account of its pool. Without it, the continued task waits for its own account's reset. See `host-patch/README.md`.
+
 ## 0.5.1 (deadfish-labs fork)
 
 - **Usage aware:** a waiting task is retried when the full window resets. OpenAI marks every window as not allowed when one is full, so a task that hit the 5-hour limit waited for the weekly reset.
