@@ -130,3 +130,26 @@ test("no candidate returns unavailable", () => {
   const q = { ...request({ members: two }), candidates: [] };
   assert.equal(routeAccount(q).kind, "unavailable");
 });
+
+test("usage aware: the retry time comes from the full window, not from every window OpenAI marks as not allowed", () => {
+  // Real ChatGPT reading at a 5-hour limit: `allowed` is false on both windows, only the 5-hour window is full.
+  const members = [member("a", "openai", "subscription")];
+  const usage = {
+    a: {
+      status: "ok",
+      limits: [
+        { scope: null, allowed: false, limitReached: true, usedPercent: 100, resetsAt: "2026-01-01T04:00:00.000Z" },
+        { scope: null, allowed: false, limitReached: false, usedPercent: 16, resetsAt: "2026-01-08T00:00:00.000Z" },
+      ],
+    },
+  };
+  const result = routeAccount(request({ members, mode: "usage_aware", usage }));
+  assert.equal(result.kind, "exhausted");
+  assert.equal(result.retryAt, "2026-01-01T04:00:00.000Z");
+});
+
+test("usage aware: an account that is not allowed is skipped even when no window is full", () => {
+  const members = [member("a", "openai", "subscription"), member("b", "anthropic", "subscription")];
+  const usage = { a: { status: "ok", limits: [{ scope: null, allowed: false, limitReached: false, usedPercent: 16, resetsAt: null }] } };
+  assert.equal(routeAccount(request({ members, mode: "usage_aware", usage })).memberId, "b");
+});
