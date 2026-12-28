@@ -1,11 +1,15 @@
 import { definePlugin, runWorker } from "@paperclipai/plugin-sdk";
 import { createAccountMemory, createLimitRestart } from "./restart.js";
-import { routeAccount } from "./router.js";
+import { routeAccount, routingOptions } from "./router.js";
+import { createSettingsReader } from "./settings.js";
 
 const memory = createAccountMemory();
+/** Pool order until setup has run. */
+let settings = async () => routingOptions(undefined);
 
 const plugin = definePlugin({
   async setup(ctx) {
+    settings = createSettingsReader(ctx);
     const onRunFailed = createLimitRestart(ctx, { memory });
     ctx.events.on("agent.run.failed", async (event) => {
       try {
@@ -16,7 +20,7 @@ const plugin = definePlugin({
     });
   },
   async onRouteAiConnection(request) {
-    const result = routeAccount(request, memory.fullUntil);
+    const result = routeAccount(request, memory.fullUntil, await settings(request.companyId ?? request.pool?.companyId));
     memory.selected(request, result);
     return result;
   },

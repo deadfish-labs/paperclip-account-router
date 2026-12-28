@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { routeAccount } from "../router.js";
+import { LEAST_USED, POOL_ORDER, routeAccount, routingOptions } from "../router.js";
 
 const NOW = "2026-01-01T00:00:00.000Z";
 
@@ -152,4 +152,128 @@ test("usage aware: an account that is not allowed is skipped even when no window
   const members = [member("a", "openai", "subscription"), member("b", "anthropic", "subscription")];
   const usage = { a: { status: "ok", limits: [{ scope: null, allowed: false, limitReached: false, usedPercent: 16, resetsAt: null }] } };
   assert.equal(routeAccount(request({ members, mode: "usage_aware", usage })).memberId, "b");
+});
+
+// ---------------------------------------------------------------------------
+// Which account first: pool order (the default) or the least used one
+// ---------------------------------------------------------------------------
+
+const FIVE_HOURS = 5 * 3600;
+const WEEK = 7 * 24 * 3600;
+const four = [member("a", "openai", "subscription"), member("b", "openai", "subscription"), member("c", "openai", "subscription"), member("d", "openai", "subscription")];
+
+/** A ChatGPT account as Paperclip reports it: a five-hour limit and a weekly one. */
+function chatgpt(fiveHours, week) {
+  return {
+    status: "ok",
+    limits: [
+      { scope: null, usedPercent: fiveHours, windowDurationSeconds: FIVE_HOURS, resetsAt: "2026-01-01T05:00:00.000Z" },
+      { scope: null, usedPercent: week, windowDurationSeconds: WEEK, resetsAt: "2026-01-07T00:00:00.000Z" },
+      { scope: null, usedPercent: null, windowDurationSeconds: null, resetsAt: null },
+    ],
+  };
+}
+
+const leastUsed = (input) => routeAccount(request({ members: four, mode: "usage_aware", ...input }), undefined, { firstAccount: LEAST_USED });
+
+test("least used: the account that has used the least of its week gets the task, not the first in pool order", () => {
+  const usage = { a: chatgpt(10, 32), b: chatgpt(10, 32), c: chatgpt(10, 31), d: chatgpt(10, 18) };
+  assert.deepEqual(leastUsed({ usage }), { kind: "selected", memberId: "d", skipped: {} });
+  assert.equal(routeAccount(request({ members: four, mode: "usage_aware", usage })).memberId, "a", "without the setting: pool order");
+  assert.equal(routeAccount(request({ members: four, mode: "usage_aware", usage }), undefined, { firstAccount: POOL_ORDER }).memberId, "a");
+});
+
+test("least used: the week counts, not the five hours", () => {
+  const usage = { a: chatgpt(5, 60), b: chatgpt(80, 20), c: chatgpt(0, 61), d: chatgpt(0, 62) };
+  assert.equal(leastUsed({ usage }).memberId, "b");
+});
+
+test("least used: an account near a limit is still skipped, and the next least used one is taken", () => {
+  const usage = { a: chatgpt(10, 40), b: chatgpt(10, 30), c: chatgpt(10, 20), d: chatgpt(95, 5) };
+  const result = leastUsed({ usage });
+  assert.equal(result.memberId, "c");
+  assert.deepEqual(Object.keys(result.skipped), ["d"]);
+});
+
+test("least used: accounts with the same use keep pool order", () => {
+  const usage = { a: chatgpt(10, 40), b: chatgpt(10, 25), c: chatgpt(10, 25), d: chatgpt(10, 25) };
+  assert.equal(leastUsed({ usage }).memberId, "b");
+});
+
+test("least used: an account without a usage reading comes after the others, and is used when they are full", () => {
+  const usage = { b: chatgpt(10, 50), c: chatgpt(10, 40), d: chatgpt(10, 70) };
+  assert.equal(leastUsed({ usage }).memberId, "c", "a has no reading: it is not counted as unused");
+  const full = { b: chatgpt(100, 50), c: chatgpt(100, 40), d: chatgpt(100, 70) };
+  assert.equal(leastUsed({ usage: full }).memberId, "a");
+  assert.equal(leastUsed({ usage: { a: { status: "unavailable", limits: [] }, ...usage } }).memberId, "c", "a failed reading is no reading");
+});
+
+test("least used: without durations the limit that resets last is taken as the longest", () => {
+  const limits = (short, long) => ({
+    status: "ok",
+    limits: [
+      { scope: null, usedPercent: long, resetsAt: "2026-01-07T00:00:00.000Z" },
+      { scope: null, usedPercent: short, resetsAt: "2026-01-01T05:00:00.000Z" },
+    ],
+  });
+  const usage = { a: limits(1, 50), b: limits(60, 10), c: limits(2, 51), d: limits(3, 52) };
+  assert.equal(leastUsed({ usage }).memberId, "b");
+});
+
+test("least used: a limit for one model does not count, only the account-wide ones", () => {
+  const withModelLimit = { status: "ok", limits: [{ scope: "some-model", usedPercent: 1, windowDurationSeconds: WEEK * 4, resetsAt: "2026-01-28T00:00:00.000Z" }, ...chatgpt(10, 80).limits] };
+  const usage = { a: withModelLimit, b: chatgpt(10, 30), c: chatgpt(10, 31), d: chatgpt(10, 32) };
+  assert.equal(leastUsed({ usage }).memberId, "b");
+});
+
+test("least used: a pinned task keeps its account", () => {
+  const usage = { a: chatgpt(10, 80), b: chatgpt(10, 10), c: chatgpt(10, 10), d: chatgpt(10, 10) };
+  assert.deepEqual(leastUsed({ usage, pinnedMemberId: "a" }), { kind: "selected", memberId: "a", skipped: {} });
+});
+
+test("least used: every account full = the task waits for the earliest reset, as in pool order", () => {
+  const usage = Object.fromEntries(four.map((m) => [m.id, chatgpt(100, 30)]));
+  const result = leastUsed({ usage });
+  assert.equal(result.kind, "exhausted");
+  assert.equal(result.retryAt, "2026-01-01T05:00:00.000Z");
+  assert.deepEqual(Object.keys(result.skipped).sort(), ["a", "b", "c", "d"]);
+});
+
+test("least used: round robin pools are not touched by the setting", () => {
+  const usage = { a: chatgpt(10, 80), b: chatgpt(10, 10), c: chatgpt(10, 10), d: chatgpt(10, 10) };
+  const result = routeAccount(request({ members: four, lastMemberId: "b", usage }), undefined, { firstAccount: LEAST_USED });
+  assert.equal(result.memberId, "c");
+});
+
+test("least used: an account that just stopped at its limit is skipped until its reset", () => {
+  // a and b are full by their readings; c and d have none, and a run on c just stopped at its limit.
+  const usage = { a: chatgpt(100, 40), b: chatgpt(100, 30) };
+  const fullUntil = (m) => (m.id === "c" ? Date.parse("2026-01-01T03:00:00.000Z") : undefined);
+  const result = routeAccount(request({ members: four, mode: "usage_aware", usage }), fullUntil, { firstAccount: LEAST_USED });
+  assert.equal(result.memberId, "d");
+  assert.deepEqual(Object.keys(result.skipped).sort(), ["a", "b", "c"]);
+});
+
+test("settings: only the exact value turns least used on; anything else is pool order", () => {
+  assert.deepEqual(routingOptions({ firstAccount: "least-used" }), { firstAccount: LEAST_USED });
+  for (const config of [undefined, null, {}, { firstAccount: "pool-order" }, { firstAccount: "LEAST-USED" }, { firstAccount: 1 }, "least-used"]) {
+    assert.deepEqual(routingOptions(config), { firstAccount: POOL_ORDER });
+  }
+});
+
+test("least used: a real reading of four ChatGPT accounts (28 December 2026)", () => {
+  // As Paperclip 2026.1221.0 hands it to the router: five hours, the week, and a spend control without a percentage.
+  const reading = (fiveHours, week, allowed = true) => ({
+    status: "ok",
+    limits: [
+      { id: "codex.primary_window", scope: null, windowDurationSeconds: 18000, usedPercent: fiveHours, limitReached: fiveHours >= 100, allowed, resetsAt: "2026-01-01T03:00:00.000Z" },
+      { id: "codex.secondary_window", scope: null, windowDurationSeconds: 604800, usedPercent: week, limitReached: false, allowed, resetsAt: "2026-01-07T00:00:00.000Z" },
+      { id: "spend_control", scope: null, windowDurationSeconds: null, usedPercent: null, limitReached: false, allowed: null, resetsAt: null },
+    ],
+  });
+  const usage = { a: reading(4, 32), b: reading(100, 32, false), c: reading(100, 31, false), d: reading(45, 21) };
+  assert.equal(routeAccount(request({ members: four, mode: "usage_aware", usage })).memberId, "a", "pool order: the first with room");
+  const result = leastUsed({ usage });
+  assert.equal(result.memberId, "d", "least used: 21 % of its week");
+  assert.deepEqual(result.skipped, {});
 });

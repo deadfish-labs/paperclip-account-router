@@ -12,21 +12,25 @@
  *   whose reported usage is at or above the pool threshold, or that the provider
  *   reports as out of quota, is skipped, and is used again after its reset.
  *   Accounts with no usage data are treated as available.
+ *   With `firstAccount: "least-used"` the accounts are tried from the least used one up,
+ *   in place of pool order (see leastUsedFirst).
  *
  * In both modes, an account that just failed with a usage limit is skipped until its reset (see restart.js), unless
  * Paperclip has a usage reading for it: the reading then decides. Claude accounts connected with a setup token have none.
  *
  * @param {import("@paperclipai/plugin-sdk").AiConnectionRouterRequest} request
  * @param {(member: { binding: object }) => number | undefined} [fullUntil] Learned reset time of an account, in ms.
+ * @param {{ firstAccount?: "pool-order" | "least-used" }} [options] The plugin's settings (see routingOptions).
  * @returns {import("@paperclipai/plugin-sdk").AiConnectionRouterResult}
  */
-export function routeAccount(request, fullUntil = () => undefined) {
+export function routeAccount(request, fullUntil = () => undefined, options = {}) {
   const { pool, memberOrder, lastMemberId, pinnedMemberId } = request;
   const candidates = new Map(request.candidates.map((candidate) => [candidate.member.id, candidate]));
   const nextIndex = pool.mode === "usage_aware" ? 0 : memberOrder.indexOf(lastMemberId) + 1;
+  const poolOrder = [...memberOrder.slice(nextIndex), ...memberOrder.slice(0, nextIndex)];
   const orderedIds = pinnedMemberId
     ? [pinnedMemberId]
-    : [...memberOrder.slice(nextIndex), ...memberOrder.slice(0, nextIndex)];
+    : pool.mode === "usage_aware" && options.firstAccount === LEAST_USED ? leastUsedFirst(poolOrder, candidates) : poolOrder;
   const skipped = {};
   const retryTimes = [];
   const parsedNow = Date.parse(request.now);
@@ -63,4 +67,45 @@ export function routeAccount(request, fullUntil = () => undefined) {
   return retryTimes.length
     ? { kind: "exhausted", retryAt: new Date(Math.min(...retryTimes)).toISOString(), skipped }
     : { kind: "unavailable", skipped };
+}
+
+export const POOL_ORDER = "pool-order";
+export const LEAST_USED = "least-used";
+
+/**
+ * The plugin's settings as the router uses them. Anything it does not know means pool order, so a missing,
+ * old or broken setting never changes which account a task gets.
+ *
+ * @param {unknown} config What `ctx.config.get()` returned.
+ * @returns {{ firstAccount: "pool-order" | "least-used" }}
+ */
+export function routingOptions(config) {
+  return { firstAccount: config?.firstAccount === LEAST_USED ? LEAST_USED : POOL_ORDER };
+}
+
+/**
+ * How much of its longest limit an account has used, in percent: for a ChatGPT subscription that is the week, not
+ * the five hours. The longest limit is the one a pool can run dry on for days, so that is the one to even out.
+ * Undefined when Paperclip has no usage reading for the account.
+ */
+function longestLimitUse(candidate) {
+  if (candidate?.usage?.status !== "ok" || !Array.isArray(candidate.usage.limits)) return undefined;
+  const longest = candidate.usage.limits
+    .filter((limit) => limit.scope === null && typeof limit.usedPercent === "number")
+    .map((limit) => ({ used: limit.usedPercent, seconds: limit.windowDurationSeconds ?? -1, reset: Date.parse(limit.resetsAt ?? "") || -1 }))
+    // No duration given: the limit that resets last is the longest one still running.
+    .sort((a, b) => b.seconds - a.seconds || b.reset - a.reset)[0];
+  return longest?.used;
+}
+
+/**
+ * Pool order, re-sorted so that the least used account comes first. Equal use keeps pool order. Accounts without
+ * a usage reading come after the others, in pool order: counted as unused, such an account would take every task.
+ */
+function leastUsedFirst(orderedIds, candidates) {
+  const use = new Map(orderedIds.map((id) => [id, longestLimitUse(candidates.get(id))]));
+  const known = orderedIds.filter((id) => use.get(id) !== undefined);
+  const unknown = orderedIds.filter((id) => use.get(id) === undefined);
+  // Array.prototype.sort is stable, so accounts with the same use stay in pool order.
+  return [...known.sort((a, b) => use.get(a) - use.get(b)), ...unknown];
 }

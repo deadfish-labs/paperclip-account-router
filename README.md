@@ -1,13 +1,14 @@
 # Account Pool
 
-A [Paperclip](https://paperclip.ing) plugin that starts each new task on the first AI account in a pool that has room.
+A [Paperclip](https://paperclip.ing) plugin that starts each new task on the first AI account in a pool that has room, or on the least used one.
 
-Create an **Account Pool**, add the AI accounts you have connected to Paperclip, put them in the order you want, and point your agents at the pool. In usage-aware mode each new task gets the first account that has room. In round-robin mode it gets the next account in the pool.
+Create an **Account Pool**, add the AI accounts you have connected to Paperclip, put them in the order you want, and point your agents at the pool. In usage-aware mode each new task gets the first account that has room, or, if you choose so, the least used one. In round-robin mode it gets the next account in the pool.
 
 ## Features
 
 - **Round robin:** each new task uses the next account in pool order.
 - **Usage aware:** the first account in pool order that has room. Accounts at or above the pool's usage threshold, or that the provider reports as out of quota, are skipped until their reset. When every account is full, the task waits until the earliest reset. Set the threshold to 100 to use each account up to its limit.
+- **Which account first** (usage-aware pools, a setting of the plugin): in pool order, as above, or the least used account first. See [Choose which account goes first](#choose-which-account-goes-first).
 - **A limit in the middle of a task:** the plugin asks Paperclip to continue the task, which otherwise stays blocked until somebody presses **Retry**. To let it go on with the next account instead of waiting for its own, install the [host patch](host-patch/README.md).
 - **Task pinning:** a task keeps the account it started with. Paperclip handles the pinning; the router respects it.
 
@@ -129,6 +130,25 @@ Accounts on the same plan often get the same display name, such as two `ChatGPT 
 3. To change the order, use the up and down arrows in the list.
 4. Click **Save changes**. Added accounts and a new order are not saved until you do.
 
+### Choose which account goes first
+
+This is for pools with **Skip connections near their usage limit** turned on. Round-robin pools are not touched by it.
+
+1. Open **Settings → System plugins → Account Pool**.
+2. Under **Settings**, set **Which account first**:
+   - `pool-order` (the default): the first account in the pool's order that has room. The first account does most of the work, the last one is the reserve.
+   - `least-used`: the account with room that has used the least of its longest limit. For a ChatGPT subscription that is the week, not the five hours. The accounts then fill up evenly, and none is left with unused weekly allowance while the others are out.
+3. Click **Save Configuration**. It works from the next task on. A task that has started keeps its account.
+
+With `least-used`:
+
+- An account at or above the pool's **Skip at** percentage is still skipped, whatever its weekly use.
+- Accounts with the same use are taken in pool order.
+- An account whose usage Paperclip cannot read (a Claude account connected with a setup token, for example) comes after the others, in pool order. Counted as unused, it would get every task.
+- The setting is one per company and holds for all its usage-aware pools.
+
+Both ways use the same total allowance. Pool order fills the accounts one after another, so their limits also reset one after another. Least used fills them together.
+
 ## Installing with an AI assistant
 
 > **Note:** You can ask an AI coding agent with terminal access to do the setup for you. It needs to run commands as a Paperclip instance admin. Example prompt:
@@ -158,8 +178,10 @@ npm test
 | --- | --- |
 | `manifest.js` | Plugin manifest: ID, capabilities and router name. |
 | `worker.js` | Plugin worker; forwards routing requests to the router. |
-| `router.js` | Routing logic (round robin and usage aware). |
-| `test/` | Router tests (`node --test`). |
+| `router.js` | Routing logic (round robin, usage aware, least used first). |
+| `settings.js` | Reads the plugin's settings when a task is routed. |
+| `restart.js` | Continues a task that an account limit cut off. |
+| `test/` | Tests (`node --test`). |
 
 After changing the code, reinstall or upgrade the plugin in Paperclip and reload the browser tab.
 

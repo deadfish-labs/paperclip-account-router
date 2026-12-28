@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.8.0
+
+- New setting **Which account first**, for pools that skip accounts near their usage limit: `pool-order` (the default, as before) or `least-used`. With `least-used` a new task gets the account with room that has used the least of its longest limit: for a ChatGPT subscription the week. Accounts with the same use keep pool order; accounts whose usage Paperclip cannot read come after the others. Set it under **Settings → System plugins → Account Pool**.
+- The setting is read each time a task is routed. If it cannot be read, the task gets pool order.
+- Round-robin pools, pinned tasks and the pool's own settings are unchanged. No new permissions.
+
 ## 0.7.0
 
 - One name everywhere: **Account Pool**, for the plugin and for the pools. The plugin ID is now `paperclip-plugin-account-pool`. Paperclip sees it as a new plugin: install it, make the pools again, point the agents at them, then remove the old plugin.
