@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.8.1
+
+- **Which account first:** each choice now reads as its name and what it means ("Pool order - ...", "Least used - ..."). The long line under the field and the empty "None" row are gone. A choice saved with 0.8.0 keeps working; save it once more and the form shows it selected.
+
 ## 0.8.0
 
 - New setting **Which account first**, for pools that skip accounts near their usage limit: `pool-order` (the default, as before) or `least-used`. With `least-used` a new task gets the account with room that has used the least of its longest limit: for a ChatGPT subscription the week. Accounts with the same use keep pool order; accounts whose usage Paperclip cannot read come after the others. Set it under **Settings → System plugins → Account Pool**.

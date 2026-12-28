@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { LEAST_USED, POOL_ORDER } from "../router.js";
+import { CHOICES, LEAST_USED, POOL_ORDER } from "../router.js";
 import { createSettingsReader } from "../settings.js";
 
 function host(get) {
@@ -15,11 +15,11 @@ function host(get) {
 }
 
 test("settings: read for the company of the pool, each time a task is routed", async () => {
-  let saved = { firstAccount: "least-used" };
+  let saved = { firstAccount: CHOICES[LEAST_USED] };
   const ctx = host(() => saved);
   const settings = createSettingsReader(ctx);
   assert.deepEqual(await settings("company-1"), { firstAccount: LEAST_USED });
-  saved = { firstAccount: "pool-order" };
+  saved = { firstAccount: CHOICES[POOL_ORDER] };
   assert.deepEqual(await settings("company-2"), { firstAccount: POOL_ORDER }, "a changed setting works from the next task on");
   assert.deepEqual(ctx.asked, ["company-1", "company-2"]);
   assert.equal(ctx.warnings.length, 0);

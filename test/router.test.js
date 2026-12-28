@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { LEAST_USED, POOL_ORDER, routeAccount, routingOptions } from "../router.js";
+import manifest from "../manifest.js";
+import { CHOICES, LEAST_USED, POOL_ORDER, routeAccount, routingOptions } from "../router.js";
 
 const NOW = "2026-01-01T00:00:00.000Z";
 
@@ -254,10 +255,23 @@ test("least used: an account that just stopped at its limit is skipped until its
   assert.deepEqual(Object.keys(result.skipped).sort(), ["a", "b", "c"]);
 });
 
-test("settings: only the exact value turns least used on; anything else is pool order", () => {
-  assert.deepEqual(routingOptions({ firstAccount: "least-used" }), { firstAccount: LEAST_USED });
-  for (const config of [undefined, null, {}, { firstAccount: "pool-order" }, { firstAccount: "LEAST-USED" }, { firstAccount: 1 }, "least-used"]) {
-    assert.deepEqual(routingOptions(config), { firstAccount: POOL_ORDER });
+test("settings: the form's two lines are the two choices, pool order first and the default", () => {
+  const field = manifest.instanceConfigSchema.properties.firstAccount;
+  assert.deepEqual(field.enum, [CHOICES[POOL_ORDER], CHOICES[LEAST_USED]]);
+  assert.equal(field.default, CHOICES[POOL_ORDER]);
+  assert.deepEqual(manifest.instanceConfigSchema.required, ["firstAccount"], "required: the form then has no empty row");
+  assert.equal(field.description, undefined, "each line explains itself");
+});
+
+test("settings: least used is on for its line, for a line that begins with its name, and for what 0.8.0 saved", () => {
+  for (const saved of [CHOICES[LEAST_USED], "Least used", "Least used - worded differently one day", "least-used"]) {
+    assert.deepEqual(routingOptions({ firstAccount: saved }), { firstAccount: LEAST_USED }, saved);
+  }
+});
+
+test("settings: anything else is pool order", () => {
+  for (const config of [undefined, null, {}, { firstAccount: CHOICES[POOL_ORDER] }, { firstAccount: "pool-order" }, { firstAccount: "Least" }, { firstAccount: "Least usedly" }, { firstAccount: 1 }, "least-used"]) {
+    assert.deepEqual(routingOptions(config), { firstAccount: POOL_ORDER }, JSON.stringify(config));
   }
 });
 

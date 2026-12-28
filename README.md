@@ -136,11 +136,11 @@ This is for pools with **Skip connections near their usage limit** turned on. Ro
 
 1. Open **Settings → System plugins → Account Pool**.
 2. Under **Settings**, set **Which account first**:
-   - `pool-order` (the default): the first account in the pool's order that has room. The first account does most of the work, the last one is the reserve.
-   - `least-used`: the account with room that has used the least of its longest limit. For a ChatGPT subscription that is the week, not the five hours. The accounts then fill up evenly, and none is left with unused weekly allowance while the others are out.
+   - **Pool order** (the default): the first account in the pool's order that has room. The first account does most of the work, the last one is the reserve.
+   - **Least used**: the account with room that has used the least of its longest limit. For a ChatGPT subscription that is the week, not the five hours. The accounts then fill up evenly, and none is left with unused weekly allowance while the others are out.
 3. Click **Save Configuration**. It works from the next task on. A task that has started keeps its account.
 
-With `least-used`:
+With **Least used**:
 
 - An account at or above the pool's **Skip at** percentage is still skipped, whatever its weekly use.
 - Accounts with the same use are taken in pool order.

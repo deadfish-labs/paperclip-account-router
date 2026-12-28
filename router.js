@@ -73,14 +73,27 @@ export const POOL_ORDER = "pool-order";
 export const LEAST_USED = "least-used";
 
 /**
+ * The two choices as the settings form shows and saves them. Paperclip draws a choice as its saved value, so the
+ * value is the whole line a person reads: the name, then what it means. manifest.js offers exactly these two.
+ */
+export const CHOICES = {
+  [POOL_ORDER]: "Pool order - the first account in the pool's order that has room",
+  [LEAST_USED]: "Least used - the account with room that has used the least of its weekly limit",
+};
+
+/**
  * The plugin's settings as the router uses them. Anything it does not know means pool order, so a missing,
  * old or broken setting never changes which account a task gets.
+ *
+ * Least used is on when the saved value is that choice's line, or begins with its name, so a reworded
+ * explanation does not switch it off. "least-used" is what version 0.8.0 saved.
  *
  * @param {unknown} config What `ctx.config.get()` returned.
  * @returns {{ firstAccount: "pool-order" | "least-used" }}
  */
 export function routingOptions(config) {
-  return { firstAccount: config?.firstAccount === LEAST_USED ? LEAST_USED : POOL_ORDER };
+  const saved = typeof config?.firstAccount === "string" ? config.firstAccount : "";
+  return { firstAccount: saved === LEAST_USED || /^least used\b/i.test(saved) ? LEAST_USED : POOL_ORDER };
 }
 
 /**
