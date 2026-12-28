@@ -31,7 +31,7 @@ test("recognises usage limits only", () => {
 test("continues a task that a limit cut off, once per failed run", async () => {
   const { woken, run } = setup();
   assert.equal(await run(failed()), "requested");
-  assert.deepEqual(woken.map((w) => [w.id, w.companyId, w.idempotencyKey]), [["i1", "c1", "account-router:usage-limit:r1"]]);
+  assert.deepEqual(woken.map((w) => [w.id, w.companyId, w.idempotencyKey]), [["i1", "c1", "account-pool:usage-limit:r1"]]);
 });
 
 test("leaves other failures, agents without a pool, and tasks that moved on", async () => {

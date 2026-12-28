@@ -1,6 +1,6 @@
 {
-  "name": "paperclip-account-router",
-  "version": "0.6.0",
+  "name": "paperclip-plugin-account-pool",
+  "version": "0.7.0",
   "description": "Paperclip plugin that starts each new task on the first AI account in a pool that has room (Codex, Claude, Grok, OpenRouter).",
   "private": true,
   "license": "MIT",
