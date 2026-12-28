@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.0
+
+- One name everywhere: **Account Pool**, for the plugin and for the pools. The plugin ID is now `paperclip-plugin-account-pool`. Paperclip sees it as a new plugin: install it, make the pools again, point the agents at them, then remove the old plugin.
+
 ## 0.6.0 (deadfish-labs fork)
 
 - A task that an account's usage limit cut off goes on by itself: 75 seconds after the failed run the plugin asks Paperclip to continue it (at most 4 times an hour per task). Before, it stayed blocked until somebody pressed **Retry**. New permissions: `events.subscribe`, `agents.read`, `issues.read`, `issues.wakeup`.
@@ -34,7 +38,6 @@
 
 ## 0.4.0
 
-- Renamed the plugin to **Paperclip Account Router** and the pool type to **Paperclip Account Pool**. The plugin ID is now `tailuu.paperclip-account-router`.
 - The router now accepts every provider Paperclip allows in a pool (OpenAI, Anthropic, xAI, OpenRouter), with subscriptions or API keys. Previously only Codex subscriptions were used.
 - Renamed the toolbar button to **Check account details**.
 - Before any account is selected, the details dialog lists accounts in the same order as the picker on the page.

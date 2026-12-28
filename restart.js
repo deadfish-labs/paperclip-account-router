@@ -91,8 +91,8 @@ export function createLimitRestart(ctx, { delayMs = RESTART_DELAY_MS, now = Date
     if (!issue || issue.assigneeAgentId !== run.agentId || ["backlog", "done", "cancelled"].includes(issue.status)) return "task_changed";
     const result = await ctx.issues.requestWakeup(run.issueId, companyId, {
       reason: "account_usage_limit",
-      contextSource: "account-router.usage-limit",
-      idempotencyKey: `account-router:usage-limit:${run.runId}`,
+      contextSource: "account-pool.usage-limit",
+      idempotencyKey: `account-pool:usage-limit:${run.runId}`,
     });
     ctx.logger.info("Usage limit: asked Paperclip to continue the task", { issueId: run.issueId, failedRunId: run.runId, ...result });
     return "requested";

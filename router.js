@@ -1,5 +1,5 @@
 /**
- * Picks the next account in a Paperclip Account Pool.
+ * Picks the next account in a Account Pool.
  *
  * Before calling the router, Paperclip drops pool members that cannot run on
  * the task's agent (wrong harness, model or provider), so every candidate here

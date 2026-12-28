@@ -1,10 +1,8 @@
-# Paperclip Account Router
+# Account Pool
 
 A [Paperclip](https://paperclip.ing) plugin that starts each new task on the first AI account in a pool that has room.
 
-Fork of [kennyluu123/paperclip-account-router](https://github.com/kennyluu123/paperclip-account-router) (MIT). Differences: **usage aware** follows the pool order instead of rotating, and the page button is gone.
-
-Create a **Paperclip Account Pool**, add the AI accounts you have connected to Paperclip, put them in the order you want, and point your agents at the pool. In usage-aware mode each new task gets the first account that has room. In round-robin mode it gets the next account in the pool.
+Create an **Account Pool**, add the AI accounts you have connected to Paperclip, put them in the order you want, and point your agents at the pool. In usage-aware mode each new task gets the first account that has room. In round-robin mode it gets the next account in the pool.
 
 ## Features
 
@@ -38,8 +36,8 @@ Google and GitHub Copilot accounts are listed in the pool picker, but Paperclip 
 ### 1. Download the plugin
 
 ```sh
-git clone https://github.com/deadfish-labs/paperclip-account-router.git
-cd paperclip-account-router
+git clone https://github.com/deadfish-labs/paperclip-plugin-account-pool.git
+cd paperclip-plugin-account-pool
 npm install
 ```
 
@@ -53,11 +51,11 @@ Keep this folder in place after installing. Paperclip reads the plugin from it.
 
 ```sh
 npx paperclipai auth login --api-base <your Paperclip URL>
-npx paperclipai plugin install /absolute/path/to/paperclip-account-router --local
+npx paperclipai plugin install /absolute/path/to/paperclip-plugin-account-pool --local
 npx paperclipai plugin list
 ```
 
-The plugin should appear as **Paperclip Account Router** with status `ready`.
+The plugin should appear as **Account Pool** with status `ready`.
 
 ### 3. Turn on AI connection routers
 
@@ -99,9 +97,9 @@ The menu and button names below are the ones Paperclip `2026.1214.0` shows. Othe
 
 ### Find the plugin
 
-In the left sidebar, under **Company**, click **Plugins**. Find **Paperclip Account Pool** on that page and open it. This page lists your pools and has the **Add a connection pool** button.
+In the left sidebar, under **Company**, click **Plugins**. Find **Account Pool** on that page and open it. This page lists your pools and has the **Add a connection pool** button.
 
-If **Paperclip Account Pool** is missing, check that the plugin is installed and that AI connection routers are turned on (installation steps 2 and 3).
+If **Account Pool** is missing, check that the plugin is installed and that AI connection routers are turned on (installation steps 2 and 3).
 
 ### Connect your AI accounts
 
@@ -117,7 +115,7 @@ Accounts on the same plan often get the same display name, such as two `ChatGPT 
 
 ### Create a pool
 
-1. On the **Paperclip Account Pool** page, click **Add a connection pool**.
+1. On the **Account Pool** page, click **Add a connection pool**.
 2. Select the accounts to include.
 3. Click **Continue**. On the **Order** step, use the up and down arrows to put the accounts in the order you want them used.
 4. Optional: turn on **Skip connections near their usage limit** (usage-aware mode) and set the **Skip at** percentage: new tasks then use the first account that has room. 100 uses each account up to its limit. Leave it off for plain round robin.
@@ -126,7 +124,7 @@ Accounts on the same plan often get the same display name, such as two `ChatGPT 
 
 ### Edit a pool
 
-1. On the **Paperclip Account Pool** page, open the pool with its settings button.
+1. On the **Account Pool** page, open the pool with its settings button.
 2. To add accounts, click **+ Add connections**, select the accounts, then click **Done**.
 3. To change the order, use the up and down arrows in the list.
 4. Click **Save changes**. Added accounts and a new order are not saved until you do.
@@ -136,10 +134,10 @@ Accounts on the same plan often get the same display name, such as two `ChatGPT 
 > **Note:** You can ask an AI coding agent with terminal access to do the setup for you. It needs to run commands as a Paperclip instance admin. Example prompt:
 >
 > ```text
-> Install the Paperclip plugin from https://github.com/deadfish-labs/paperclip-account-router on this machine:
+> Install the Paperclip plugin from https://github.com/deadfish-labs/paperclip-plugin-account-pool on this machine:
 > 1. Clone it to a permanent folder and run `npm install` there.
 > 2. Install it as a local plugin with `npx paperclipai plugin install <absolute path> --local`,
->    then confirm with `npx paperclipai plugin list` that "Paperclip Account Router" is ready.
+>    then confirm with `npx paperclipai plugin list` that "Account Pool" is ready.
 > 3. Enable AI connection routers with
 >    `npx paperclipai instance settings:experimental:update --payload-json '{"enableAiConnectionRouters":true}'`
 >    and confirm with `npx paperclipai instance settings:experimental`.
