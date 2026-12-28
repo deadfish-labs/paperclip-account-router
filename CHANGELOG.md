@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.8.2
+
+- The text under the plugin's name on the page with the pools now says where the choice is made: "Change which account goes first in Settings → System plugins → Account Pool."
+- README: how to install a version that asks for new permissions (switch the plugin off and on), and why not to use the upgrade call for it.
+
 ## 0.8.1
 
 - **Which account first:** each choice now reads as its name and what it means ("Pool order - ...", "Least used - ..."). The long line under the field and the empty "None" row are gone. A choice saved with 0.8.0 keeps working; save it once more and the form shows it selected.

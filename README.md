@@ -140,6 +140,8 @@ This is for pools with **Skip connections near their usage limit** turned on. Ro
    - **Least used**: the account with room that has used the least of its longest limit. For a ChatGPT subscription that is the week, not the five hours. The accounts then fill up evenly, and none is left with unused weekly allowance while the others are out.
 3. Click **Save Configuration**. It works from the next task on. A task that has started keeps its account.
 
+The page with the pools (**Plugins → Account Pool**) names this place in the text under the plugin's name.
+
 With **Least used**:
 
 - An account at or above the pool's **Skip at** percentage is still skipped, whatever its weekly use.
@@ -193,4 +195,6 @@ After changing the code, reinstall or upgrade the plugin in Paperclip and reload
 
 Switch the plugin off and on once (**Settings → System plugins**), or restart Paperclip. Paperclip also restarts the plugin by itself when a file changes, but then stops sending it events, and a task cut off by a limit would stay blocked.
 
-A version that asks for new permissions is refused as an upgrade: uninstall the plugin (keep its data) and install it again from the same folder. Pools stay as they are.
+A version that asks for new permissions: put the new files in the folder, then switch the plugin off and on once (**Settings → System plugins**, or `POST /api/plugins/paperclip-plugin-account-pool/disable` and then `.../enable`). Paperclip reads the new permissions when the plugin starts. Pools and settings stay as they are.
+
+**Do not use the upgrade call for such a version.** Paperclip refuses it, and it has stopped the plugin's worker by then without starting it again: the plugin still shows as ready, but no task gets an account until it is switched off and on.

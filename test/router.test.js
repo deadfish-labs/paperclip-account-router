@@ -291,3 +291,10 @@ test("least used: a real reading of four ChatGPT accounts (28 December 2026)", (
   assert.equal(result.memberId, "d", "least used: 21 % of its week");
   assert.deepEqual(result.skipped, {});
 });
+
+test("the text on the page with the pools says where the choice is made, in plain words", () => {
+  const text = manifest.aiConnectionRouter.description;
+  assert.match(text, /Change which account goes first in Settings → System plugins → Account Pool\.$/);
+  assert.ok(text.length <= 500, "Paperclip takes at most 500 characters");
+  assert.ok(!/https?:|<a |\]\(/.test(text), "plain text, no link");
+});
