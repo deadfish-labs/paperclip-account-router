@@ -1,5 +1,9 @@
 # Changelog
 
+## Host patch, 31 December 2026
+
+- `host-patch/`: Paperclip can now read the 5-hour and weekly limits of a Claude account connected with a setup token, so the pool's **Skip at** percentage holds for it too. The plugin itself is unchanged. See `host-patch/README.md`.
+
 ## 0.8.2
 
 - The text under the plugin's name on the page with the pools now says where the choice is made: "Change which account goes first in Settings → System plugins → Account Pool."

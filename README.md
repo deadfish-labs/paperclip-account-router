@@ -146,7 +146,7 @@ With **Least used**:
 
 - An account at or above the pool's **Skip at** percentage is still skipped, whatever its weekly use.
 - Accounts with the same use are taken in pool order.
-- An account whose usage Paperclip cannot read (a Claude account connected with a setup token, for example) comes after the others, in pool order. Counted as unused, it would get every task.
+- An account whose usage Paperclip cannot read (a Claude account connected with a setup token and without the [host patch](host-patch/README.md), for example) comes after the others, in pool order. Counted as unused, it would get every task.
 - The setting is one per company and holds for all its usage-aware pools.
 
 Both ways use the same total allowance. Pool order fills the accounts one after another, so their limits also reset one after another. Least used fills them together.

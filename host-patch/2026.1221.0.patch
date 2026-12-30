@@ -188,3 +188,39 @@
      return resolveCapturedGitHubCredentials(db, run, context);
  }
  async function resolveCapturedGitHubCredentials(db, run, context, options) {
+--- a/services/ai-connection-usage.js
++++ b/services/ai-connection-usage.js
+@@ -1,5 +1,6 @@
+ import { supportsAiConnectionUsage, } from "@paperclipai/shared";
+ import { parseGrokAuthPayload } from "@paperclipai/adapter-grok-local/server";
++import { claudeCodeUsage } from "./claude-code-usage.js";
+ const object = (value) => value !== null && typeof value === "object" && !Array.isArray(value) ? value : {};
+ const number = (value) => typeof value === "number" && Number.isFinite(value) && value >= 0 ? value : null;
+ const signedNumber = (value) => typeof value === "number" && Number.isFinite(value) ? value : null;
+@@ -165,9 +166,23 @@
+     };
+ }
+ async function claude(credential, request) {
+-    const body = await readUsage("https://api.anthropic.com/api/oauth/usage", {
+-        Authorization: `Bearer ${requireToken(credential)}`, "anthropic-beta": "oauth-2025-04-20",
+-    }, request);
++    let body;
++    try {
++        body = await readUsage("https://api.anthropic.com/api/oauth/usage", {
++            Authorization: `Bearer ${requireToken(credential)}`, "anthropic-beta": "oauth-2025-04-20",
++        }, request);
++    }
++    catch (error) {
++        // A setup token may not read the usage page. Claude Code itself reports the same two limits.
++        if (!(error instanceof ProbeFailure) || error.code !== "permission_denied")
++            throw error;
++        const windows = await claudeCodeUsage(credential);
++        // An account without a reading counts as free. This one must not: closed for 5 minutes, then asked again.
++        return { source: "claude_code", planType: null, overage: null, limits: windows
++                ? windows.map((window) => limit(window))
++                : [limit({ id: "not_readable", label: "Usage could not be read, account skipped for now", allowed: false,
++                        resetsAt: new Date(Date.now() + 5 * 60_000).toISOString() })] };
++    }
+     const limits = [];
+     const labels = {
+         five_hour: "5 hour limit", seven_day: "Weekly limit", seven_day_sonnet: "Sonnet weekly limit",
