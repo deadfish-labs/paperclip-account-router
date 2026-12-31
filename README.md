@@ -1,6 +1,6 @@
 # Account Pool
 
-A [Paperclip](https://paperclip.ing) plugin that starts each new task on the first AI account in a pool that has room, or on the least used one.
+A [Paperclip](https://paperclip.ing) plugin that starts each new task on the first AI account in a pool that has room, on the least used one, or on each account in turn.
 
 Create an **Account Pool**, add the AI accounts you have connected to Paperclip, put them in the order you want, and point your agents at the pool. In usage-aware mode each new task gets the first account that has room, or, if you choose so, the least used one. In round-robin mode it gets the next account in the pool.
 
@@ -8,7 +8,7 @@ Create an **Account Pool**, add the AI accounts you have connected to Paperclip,
 
 - **Round robin:** each new task uses the next account in pool order.
 - **Usage aware:** the first account in pool order that has room. Accounts at or above the pool's usage threshold, or that the provider reports as out of quota, are skipped until their reset. When every account is full, the task waits until the earliest reset. Set the threshold to 100 to use each account up to its limit.
-- **Which account first** (usage-aware pools, a setting of the plugin): in pool order, as above, or the least used account first. See [Choose which account goes first](#choose-which-account-goes-first).
+- **Which account first** (usage-aware pools, a setting of the plugin): in pool order, as above, the least used account first, or the accounts in turn. See [Choose which account goes first](#choose-which-account-goes-first).
 - **A limit in the middle of a task:** the plugin asks Paperclip to continue the task, which otherwise stays blocked until somebody presses **Retry**. To let it go on with the next account instead of waiting for its own, install the [host patch](host-patch/README.md).
 - **Task pinning:** a task keeps the account it started with. Paperclip handles the pinning; the router respects it.
 
@@ -138,6 +138,7 @@ This is for pools with **Skip connections near their usage limit** turned on. Ro
 2. Under **Settings**, set **Which account first**:
    - **Pool order** (the default): the first account in the pool's order that has room. The first account does most of the work, the last one is the reserve.
    - **Least used**: the account with room that has used the least of its longest limit. For a ChatGPT subscription that is the week, not the five hours. The accounts then fill up evenly, and none is left with unused weekly allowance while the others are out.
+   - **Take turns**: each new task goes to the next account in the pool's order that has room. A started task stays on its account. Each pool keeps its own turn.
 3. Click **Save Configuration**. It works from the next task on. A task that has started keeps its account.
 
 The page with the pools (**Plugins → Account Pool**) names this place in the text under the plugin's name.

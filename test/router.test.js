@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import manifest from "../manifest.js";
-import { CHOICES, LEAST_USED, POOL_ORDER, routeAccount, routingOptions } from "../router.js";
+import { CHOICES, LEAST_USED, POOL_ORDER, TAKE_TURNS, routeAccount, routingOptions } from "../router.js";
 
 const NOW = "2026-01-01T00:00:00.000Z";
 
@@ -257,7 +257,7 @@ test("least used: an account that just stopped at its limit is skipped until its
 
 test("settings: the form's two lines are the two choices, pool order first and the default", () => {
   const field = manifest.instanceConfigSchema.properties.firstAccount;
-  assert.deepEqual(field.enum, [CHOICES[POOL_ORDER], CHOICES[LEAST_USED]]);
+  assert.deepEqual(field.enum, [CHOICES[POOL_ORDER], CHOICES[LEAST_USED], CHOICES[TAKE_TURNS]]);
   assert.equal(field.default, CHOICES[POOL_ORDER]);
   assert.deepEqual(manifest.instanceConfigSchema.required, ["firstAccount"], "required: the form then has no empty row");
   assert.equal(field.description, undefined, "each line explains itself");
@@ -297,4 +297,28 @@ test("the text on the page with the pools says where the choice is made, in plai
   assert.match(text, /Change which account goes first in Settings → System plugins → Account Pool\.$/);
   assert.ok(text.length <= 500, "Paperclip takes at most 500 characters");
   assert.ok(!/https?:|<a |\]\(/.test(text), "plain text, no link");
+});
+
+const inTurn = (input) => routeAccount(request({ members: mixed, mode: "usage_aware", ...input }), undefined, { firstAccount: TAKE_TURNS });
+const used = (percent) => ({ status: "ok", limits: [{ scope: null, usedPercent: percent, limitReached: percent >= 100, resetsAt: "2099-01-01T00:00:00.000Z" }] });
+
+test("take turns: each new task gets the next account, whatever the others have used", () => {
+  const ids = mixed.map((m) => m.id);
+  const usage = Object.fromEntries(ids.map((id, i) => [id, used(80 - i * 10)]));
+  let last = null;
+  const picked = [];
+  for (let i = 0; i < ids.length + 2; i++) picked.push(last = inTurn({ usage, lastMemberId: last }).memberId);
+  assert.deepEqual(picked, [...ids, ids[0], ids[1]]);
+});
+
+test("take turns: an account at the limit is skipped, and a started task keeps its account", () => {
+  const [a, b, c] = mixed.map((m) => m.id);
+  assert.equal(inTurn({ usage: { [b]: used(100) }, lastMemberId: a }).memberId, c);
+  assert.equal(inTurn({ usage: Object.fromEntries(mixed.map((m) => [m.id, used(100)])), lastMemberId: a }).kind, "exhausted");
+  assert.equal(inTurn({ lastMemberId: a, pinnedMemberId: a }).memberId, a);
+});
+
+test("settings: take turns is on for its line and for a line that begins with its name", () => {
+  for (const saved of [CHOICES[TAKE_TURNS], "Take turns", "take-turns".replace("-", " ")]) assert.deepEqual(routingOptions({ firstAccount: saved }), { firstAccount: TAKE_TURNS }, saved);
+  assert.deepEqual(routingOptions({ firstAccount: "Take turnsly" }), { firstAccount: POOL_ORDER });
 });
