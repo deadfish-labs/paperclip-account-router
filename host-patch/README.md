@@ -22,7 +22,7 @@ refused.
 
 ## Third change: the limits of a Claude account with a setup token
 
-Claude's usage page refuses a setup token (403), so Paperclip shows no usage for such an account and the pool cannot
+Claude's usage page refuses a setup token (403, or 429 after a few tries), so Paperclip shows no usage for such an account and the pool cannot
 skip it near its limit (paperclipai/paperclip issue 18911). Claude Code itself reports both limits with every answer.
 When the usage page refuses, `services/claude-code-usage.js` asks the unmodified Claude Code program that comes with
 Paperclip for one word and reads that report. It needs a few thousand tokens, mostly cached; a reading is kept for 5

@@ -1,5 +1,9 @@
 # Changelog
 
+## Host patch, 31 December 2026, second version
+
+- The usage page also answers "too many requests" (429) to a setup token. Paperclip then had no reading and the limit did not hold. Every refusal except "not signed in" now leads to Claude Code's own report.
+
 ## 0.9.0
 
 - **Which account first** has a third choice, **Take turns**: each new task goes to the next account in the pool, and accounts at the pool's **Skip at** percentage are still skipped. A round-robin pool also rotates but does not look at the limits. No new permissions.
