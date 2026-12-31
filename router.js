@@ -20,13 +20,14 @@
  *
  * @param {import("@paperclipai/plugin-sdk").AiConnectionRouterRequest} request
  * @param {(member: { binding: object }) => number | undefined} [fullUntil] Learned reset time of an account, in ms.
- * @param {{ firstAccount?: "pool-order" | "least-used" }} [options] The plugin's settings (see routingOptions).
+ * @param {{ firstAccount?: "pool-order" | "least-used" | "take-turns" }} [options] The plugin's settings (see routingOptions).
  * @returns {import("@paperclipai/plugin-sdk").AiConnectionRouterResult}
  */
 export function routeAccount(request, fullUntil = () => undefined, options = {}) {
   const { pool, memberOrder, lastMemberId, pinnedMemberId } = request;
   const candidates = new Map(request.candidates.map((candidate) => [candidate.member.id, candidate]));
-  const nextIndex = pool.mode === "usage_aware" ? 0 : memberOrder.indexOf(lastMemberId) + 1;
+  const turns = pool.mode !== "usage_aware" || options.firstAccount === TAKE_TURNS;
+  const nextIndex = turns ? memberOrder.indexOf(lastMemberId) + 1 : 0;
   const poolOrder = [...memberOrder.slice(nextIndex), ...memberOrder.slice(0, nextIndex)];
   const orderedIds = pinnedMemberId
     ? [pinnedMemberId]
@@ -71,28 +72,31 @@ export function routeAccount(request, fullUntil = () => undefined, options = {})
 
 export const POOL_ORDER = "pool-order";
 export const LEAST_USED = "least-used";
+export const TAKE_TURNS = "take-turns";
 
 /**
- * The two choices as the settings form shows and saves them. Paperclip draws a choice as its saved value, so the
- * value is the whole line a person reads: the name, then what it means. manifest.js offers exactly these two.
+ * The three choices as the settings form shows and saves them. Paperclip draws a choice as its saved value, so the
+ * value is the whole line a person reads: the name, then what it means. manifest.js offers exactly these three.
  */
 export const CHOICES = {
   [POOL_ORDER]: "Pool order - the first account in the pool's order that has room",
   [LEAST_USED]: "Least used - the account with room that has used the least of its weekly limit",
+  [TAKE_TURNS]: "Take turns - the next account in the pool's order that has room, one task after another",
 };
 
 /**
  * The plugin's settings as the router uses them. Anything it does not know means pool order, so a missing,
  * old or broken setting never changes which account a task gets.
  *
- * Least used is on when the saved value is that choice's line, or begins with its name, so a reworded
- * explanation does not switch it off. "least-used" is what version 0.8.0 saved.
+ * A choice is on when the saved value is its line, or begins with its name, so a reworded explanation does not
+ * switch it off. "least-used" is what version 0.8.0 saved.
  *
  * @param {unknown} config What `ctx.config.get()` returned.
- * @returns {{ firstAccount: "pool-order" | "least-used" }}
+ * @returns {{ firstAccount: "pool-order" | "least-used" | "take-turns" }}
  */
 export function routingOptions(config) {
   const saved = typeof config?.firstAccount === "string" ? config.firstAccount : "";
+  if (/^take turns\b/i.test(saved)) return { firstAccount: TAKE_TURNS };
   return { firstAccount: saved === LEAST_USED || /^least used\b/i.test(saved) ? LEAST_USED : POOL_ORDER };
 }
 

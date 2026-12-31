@@ -1,6 +1,6 @@
 {
   "name": "paperclip-plugin-account-pool",
-  "version": "0.8.2",
+  "version": "0.9.0",
   "description": "Paperclip plugin that starts each new task on the first AI account in a pool that has room, or on the least used one (Codex, Claude, Grok, OpenRouter).",
   "private": true,
   "license": "MIT",

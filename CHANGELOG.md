@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.0
+
+- **Which account first** has a third choice, **Take turns**: each new task goes to the next account in the pool, and accounts at the pool's **Skip at** percentage are still skipped. A round-robin pool also rotates but does not look at the limits. No new permissions.
+
 ## Host patch, 31 December 2026
 
 - `host-patch/`: Paperclip can now read the 5-hour and weekly limits of a Claude account connected with a setup token, so the pool's **Skip at** percentage holds for it too. The plugin itself is unchanged. See `host-patch/README.md`.

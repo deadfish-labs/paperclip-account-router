@@ -7,7 +7,7 @@ import { routingOptions } from "./router.js";
  * A failed read must never stop a task: it then gets pool order, which is what the plugin did before it had settings.
  *
  * @param {{ config: { get(companyId?: string): Promise<Record<string, unknown>> }, logger: { warn(message: string, meta?: object): void } }} ctx
- * @returns {(companyId?: string) => Promise<{ firstAccount: "pool-order" | "least-used" }>}
+ * @returns {(companyId?: string) => Promise<{ firstAccount: "pool-order" | "least-used" | "take-turns" }>}
  */
 export function createSettingsReader(ctx) {
   return async function settings(companyId) {
