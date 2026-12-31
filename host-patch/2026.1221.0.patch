@@ -197,7 +197,7 @@
  const object = (value) => value !== null && typeof value === "object" && !Array.isArray(value) ? value : {};
  const number = (value) => typeof value === "number" && Number.isFinite(value) && value >= 0 ? value : null;
  const signedNumber = (value) => typeof value === "number" && Number.isFinite(value) ? value : null;
-@@ -165,9 +166,23 @@
+@@ -165,9 +166,24 @@
      };
  }
  async function claude(credential, request) {
@@ -211,8 +211,9 @@
 +        }, request);
 +    }
 +    catch (error) {
-+        // A setup token may not read the usage page. Claude Code itself reports the same two limits.
-+        if (!(error instanceof ProbeFailure) || error.code !== "permission_denied")
++        // A setup token may not read the usage page: 403, or 429 after a few tries. Claude Code itself reports the
++        // same two limits. Only a token that is not valid at all (401) is reported as it is.
++        if (error instanceof ProbeFailure && error.code === "authentication_required")
 +            throw error;
 +        const windows = await claudeCodeUsage(credential);
 +        // An account without a reading counts as free. This one must not: closed for 5 minutes, then asked again.
